@@ -1,0 +1,14 @@
+# Never commit operational data in the Pages repository
+*.fdb
+*.FDB
+*.fbk
+*.FBK
+*.zip
+*.csv
+entrada/
+datos/
+output/
+*.env
+.env
+.env.*
+__pycache__/
