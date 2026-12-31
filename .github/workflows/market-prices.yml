@@ -1,6 +1,10 @@
 name: Precios de mercado
 on:
   workflow_dispatch:
+  # new data uploaded -> renew prices and weather as soon as the extraction finishes
+  workflow_run:
+    workflows: ['Extraer Firebird Liquor']
+    types: [completed]
   schedule:
     - cron: '37 10 * * 1'
 permissions:
@@ -9,10 +13,13 @@ concurrency:
   group: liquor-market
 jobs:
   prices:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - run: python3 market/prices.py
       - run: python3 market/weather.py
         continue-on-error: true
