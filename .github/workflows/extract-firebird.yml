@@ -8,7 +8,6 @@ on:
       - 'extractor/**'
       - 'calibration/**'
       - 'analytics/**'
-      - '!analytics/market.py'
       - '.github/workflows/extract-firebird.yml'
 permissions:
   contents: write
