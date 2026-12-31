@@ -6,6 +6,7 @@ on:
     paths:
       - 'entrada/**'
       - 'extractor/**'
+      - 'calibration/**'
       - '.github/workflows/extract-firebird.yml'
 permissions:
   contents: write
