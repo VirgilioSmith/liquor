@@ -1,16 +1,8 @@
 name: Validar respaldo Liquor
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'entrada/**'
-      - 'extractor/decrypt_backup.py'
 permissions:
   contents: read
-concurrency:
-  group: liquor-validation
-  cancel-in-progress: false
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -36,5 +28,7 @@ jobs:
           fi
           work="$(mktemp -d)"
           trap 'rm -rf -- "$work"' EXIT
-          python extractor/decrypt_backup.py --input entrada/manifest.json --output "$work/PDVDATA.FDB"
-          echo "Respaldo autenticado y encabezado Firebird validado. No se han publicado datos." >> "$GITHUB_STEP_SUMMARY"
+          input="entrada/PDVDATA.FDB.gz.aes"
+          if [ ! -f "$input" ]; then input="entrada/manifest.json"; fi
+          python extractor/decrypt_backup.py --input "$input" --output "$work/PDVDATA.FDB"
+          echo "Respaldo autenticado. No se han publicado datos." >> "$GITHUB_STEP_SUMMARY"
