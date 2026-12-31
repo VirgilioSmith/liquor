@@ -1,14 +1,11 @@
-# Never upload unencrypted operational data
-*.fdb
-*.FDB
-*.fbk
-*.FBK
-*.zip
-*.csv
+# Keep working copies and secrets out of Git.
 *.env
 .env
 .env.*
 *clave-cifrado*
-datos/
 output/
 __pycache__/
+# Never commit a raw working copy by accident outside the approved drop.
+*.FDB
+*.fdb
+!entrada/PDVDATA.FDB

@@ -21,27 +21,13 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
-      - name: Check encryption configuration
-        id: config
-        env:
-          LIQUOR_BACKUP_KEY: ${{ secrets.LIQUOR_BACKUP_KEY }}
-        run: |
-          if (-not $env:LIQUOR_BACKUP_KEY) {
-            "LIQUOR_BACKUP_KEY is not configured. No plaintext was recovered." >> $env:GITHUB_STEP_SUMMARY
-            "ready=false" >> $env:GITHUB_OUTPUT
-            exit 0
-          }
-          "ready=true" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-python@v5
-        if: steps.config.outputs.ready == 'true'
         with:
           python-version: '3.11'
           architecture: x64
-      - name: Install dependencies
-        if: steps.config.outputs.ready == 'true'
-        run: python -m pip install fdb==2.0.4 cryptography==46.0.5
+      - name: Install Firebird Python driver
+        run: python -m pip install fdb==2.0.4
       - name: Install isolated Firebird Embedded
-        if: steps.config.outputs.ready == 'true'
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'liquor-fb'
@@ -53,12 +39,11 @@ jobs:
           "FIREBIRD_LIBRARY=$($dll.FullName)" >> $env:GITHUB_ENV
           "FIREBIRD=$($dll.Directory.FullName)" >> $env:GITHUB_ENV
           $dll.Directory.FullName >> $env:GITHUB_PATH
-      - name: Extract and protect data
-        if: steps.config.outputs.ready == 'true'
+      - name: Validate backup and extract schema
         env:
-          LIQUOR_BACKUP_KEY: ${{ secrets.LIQUOR_BACKUP_KEY }}
           FIREBIRD_DRIVER: legacy
           FIREBIRD_USER: SYSDBA
+          FIREBIRD_PASSWORD: ''
           FIREBIRD_CHARSET: UTF8
         run: |
           $ErrorActionPreference = 'Stop'
@@ -66,29 +51,25 @@ jobs:
           New-Item -ItemType Directory -Path $work | Out-Null
           try {
             $env:FIREBIRD_DSN = Join-Path $work 'PDVDATA.FDB'
-            $result = Join-Path $work 'extraction.json'
-            # A single encrypted drop supersedes the initial multipart backup.
-            $inputFile = 'entrada/PDVDATA.FDB.gz.aes'
+            $inputFile = 'entrada/PDVDATA.FDB.gz'
+            if (-not (Test-Path $inputFile)) { $inputFile = 'entrada/PDVDATA.FDB' }
             if (-not (Test-Path $inputFile)) { $inputFile = 'entrada/manifest.json' }
-            python extractor/decrypt_backup.py --input $inputFile --output $env:FIREBIRD_DSN
+            python extractor/prepare_backup.py --input $inputFile --output $env:FIREBIRD_DSN
             if ($LASTEXITCODE -ne 0) { throw 'Backup validation failed' }
-            python extractor/extract.py --output $result
+            python extractor/extract.py --output data/latest.json
             if ($LASTEXITCODE -ne 0) { throw 'Firebird extraction failed' }
-            python extractor/encrypt_result.py --input $result --output data/latest.json.aes
-            if ($LASTEXITCODE -ne 0) { throw 'Result encryption failed' }
           } finally {
             Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
           }
-      - name: Publish encrypted result only
-        if: steps.config.outputs.ready == 'true'
+      - name: Publish validated schema
         run: |
           git config user.name "liquor-automation"
           git config user.email "liquor-automation@users.noreply.github.com"
-          git add -- data/latest.json.aes
+          git add -- data/latest.json
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { exit 0 }
-          git commit -m "Actualizar extracción cifrada de Liquor"
+          git commit -m "Actualizar esquema de datos de Liquor"
           if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
           git push origin HEAD:main
           if ($LASTEXITCODE -ne 0) { throw 'Publication failed; prior snapshot retained' }
-          "Encrypted extraction published successfully." >> $env:GITHUB_STEP_SUMMARY
+          "Firebird schema published successfully." >> $env:GITHUB_STEP_SUMMARY

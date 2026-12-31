@@ -1,70 +1,70 @@
 {
-  "format": "liquor-encrypted-parts-v1",
+  "format": "liquor-gzip-parts-v1",
   "source": "PDVDATA(1).FDB",
-  "encryption": "AES-256-GCM",
-  "compression": "gzip",
-  "encrypted_bytes": 8562209,
-  "sha256": "ca97e13a9d22707b9605a515d854fe297dd95161b9ee1c86f14e637ae4a591a3",
+  "compressed_bytes": 8562165,
+  "sha256": "caec5f2347b786fefb34c903fabd549cdf28fd154dcc671f1a11c135c1f2b5c2",
+  "raw_bytes": 34291712,
+  "raw_sha256": "492c66ad85b77a5f98aae7c68d4d5832a420aab3f1c9b732026ed25bd62b5b6c",
   "parts": [
     {
-      "name": "part-000.aes",
+      "name": "part-000.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-001.aes",
+      "name": "part-001.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-002.aes",
+      "name": "part-002.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-003.aes",
+      "name": "part-003.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-004.aes",
+      "name": "part-004.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-005.aes",
+      "name": "part-005.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-006.aes",
+      "name": "part-006.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-007.aes",
+      "name": "part-007.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-008.aes",
+      "name": "part-008.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-009.aes",
+      "name": "part-009.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-010.aes",
+      "name": "part-010.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-011.aes",
+      "name": "part-011.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-012.aes",
+      "name": "part-012.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-013.aes",
+      "name": "part-013.gzpart",
       "bytes": 600000
     },
     {
-      "name": "part-014.aes",
-      "bytes": 162209
+      "name": "part-014.gzpart",
+      "bytes": 162165
     }
   ]
 }
