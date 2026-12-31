@@ -1,10 +1,10 @@
 {
   "format": "liquor-gzip-parts-v1",
-  "source": "PDVDATA(1).FDB",
-  "compressed_bytes": 8562165,
-  "sha256": "caec5f2347b786fefb34c903fabd549cdf28fd154dcc671f1a11c135c1f2b5c2",
+  "source": "PDVDATA(2).FDB",
+  "compressed_bytes": 8523291,
+  "sha256": "9effcc72a710e36d393fcd8410393d7a7d295e5030c7db3042ca6b50d15152d0",
   "raw_bytes": 34291712,
-  "raw_sha256": "492c66ad85b77a5f98aae7c68d4d5832a420aab3f1c9b732026ed25bd62b5b6c",
+  "raw_sha256": "7053740f9e94d0d8c844d342dad7f4442a9df46fc74f8ca55c839d33b81a6d74",
   "parts": [
     {
       "name": "part-000.gzpart",
@@ -64,7 +64,7 @@
     },
     {
       "name": "part-014.gzpart",
-      "bytes": 162165
+      "bytes": 123291
     }
   ]
 }
