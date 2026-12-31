@@ -11,7 +11,7 @@ from pathlib import Path
 TABLES = """
 SELECT TRIM(RDB$RELATION_NAME) FROM RDB$RELATIONS
 WHERE COALESCE(RDB$SYSTEM_FLAG,0)=0 AND RDB$VIEW_BLR IS NULL
-AND COALESCE(RDB$RELATION_TYPE,0)=0
+AND RDB$EXTERNAL_FILE IS NULL
 ORDER BY RDB$RELATION_NAME
 """
 COLUMNS = """
@@ -59,7 +59,10 @@ def value(v):
     return {'omitted':True,'type':type(v).__name__}
 
 def extract(cur, out, approved):
-    cur.execute(TABLES)
+    cur.execute("SELECT COUNT(*) FROM RDB$RELATION_FIELDS WHERE RDB$RELATION_NAME='RDB$RELATIONS' AND RDB$FIELD_NAME='RDB$RELATION_TYPE'")
+    has_relation_type=bool(cur.fetchone()[0])
+    query=TABLES.replace('ORDER BY RDB$RELATION_NAME','AND COALESCE(RDB$RELATION_TYPE,0)=0 ORDER BY RDB$RELATION_NAME') if has_relation_type else TABLES
+    cur.execute(query)
     names=[x[0] for x in cur.fetchall()]
     if not names: raise RuntimeError('No user tables found')
     unknown=set(approved)-set(names)
@@ -101,7 +104,7 @@ def main():
     args=parser.parse_args()
     approved=json.loads(args.allowlist.read_text(encoding='utf-8')) if args.allowlist else {}
     if not isinstance(approved,dict): raise ValueError('Invalid allowlist')
-    dsn=os.environ['FIREBIRD_DSN']; user=os.environ['FIREBIRD_USER']; password=os.environ['FIREBIRD_PASSWORD']; charset=os.environ.get('FIREBIRD_CHARSET','UTF8')
+    dsn=os.environ['FIREBIRD_DSN']; user=os.environ['FIREBIRD_USER']; password=os.environ.get('FIREBIRD_PASSWORD',''); charset=os.environ.get('FIREBIRD_CHARSET','UTF8')
     driver=os.environ.get('FIREBIRD_DRIVER','modern')
     if driver=='modern':
         from firebird.driver import connect,tpb,Isolation,TraAccessMode
@@ -111,9 +114,18 @@ def main():
             finally: tx.rollback()
     elif driver=='legacy':
         import fdb
-        con=fdb.connect(dsn=dsn,user=user,password=password,charset=charset)
+        lib=os.environ.get('FIREBIRD_LIBRARY')
+        if lib:
+            if os.name=='nt':
+                dll_dir=os.add_dll_directory(str(Path(lib).parent))
+            con=fdb.connect(database=dsn,user=user,password=password,charset=charset,fb_library_name=lib,no_db_triggers=True)
+        else:
+            con=fdb.connect(dsn=dsn,user=user,password=password,charset=charset,no_db_triggers=True)
         try:
-            con.begin(tpb=fdb.ISOLATION_LEVEL_SNAPSHOT_RO)
+            ro=fdb.TPB()
+            ro.access_mode=fdb.isc_tpb_read
+            ro.isolation_level=fdb.isc_tpb_concurrency
+            con.begin(tpb=ro)
             count=extract(con.cursor(),args.output,approved)
         finally:
             con.rollback();con.close()
