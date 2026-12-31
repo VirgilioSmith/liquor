@@ -7,6 +7,14 @@ def num(v):
     return float(v or 0)
 def day(v):return v.isoformat()[:10] if v else None
 def flag(v):return str(v or '').strip().lower() in ('t','s','y','1','true')
+BANDS=(0,100,200,300,500,1000,2000,5000)  # lower bound of each ticket amount range
+def amount_bands(rows):
+    out={}
+    for d,total,gain in rows:
+        total=num(total);band=max((b for b in BANDS if total>=b),default=0)
+        r=out.setdefault((day(d),band),{'date':day(d),'band':band,'sales':0,'income':0,'gain':0})
+        r['sales']+=1;r['income']+=total;r['gain']+=num(gain)
+    return [out[k] for k in sorted(out)]
 def q(c,sql):
     c.execute(sql);return c.fetchall()
 def main():
@@ -39,13 +47,14 @@ def main():
         for d,r in daily.items():
             if d in units:r['units']=units[d]
         hours=[{'date':day(d),'hour':int(h),'sales':int(n),'income':num(a),'gain':num(g)} for d,h,n,a,g in q(c,"SELECT CAST(VENDIDO_EN AS DATE),EXTRACT(HOUR FROM VENDIDO_EN),COUNT(*),SUM(TOTAL),SUM(GANANCIA) FROM VENTATICKETS WHERE VENDIDO_EN IS NOT NULL AND ESTA_ABIERTO='f' AND ESTA_CANCELADO='f' AND ACTIVO='t' GROUP BY CAST(VENDIDO_EN AS DATE),EXTRACT(HOUR FROM VENDIDO_EN)")]
+        bands=amount_bands(q(c,"SELECT CAST(VENDIDO_EN AS DATE),TOTAL,GANANCIA FROM VENTATICKETS WHERE VENDIDO_EN IS NOT NULL AND ESTA_ABIERTO='f' AND ESTA_CANCELADO='f' AND ACTIVO='t'"))
         moves=[]
         for d,n,qty_in,qty_out,received in q(c,"SELECT CAST(CUANDO_FUE AS DATE),COUNT(*),SUM(CASE WHEN CANTIDAD>0 THEN CANTIDAD ELSE 0 END),SUM(CASE WHEN CANTIDAD<0 THEN -CANTIDAD ELSE 0 END),SUM(CASE WHEN RECIBO_INVENTARIO_ID IS NOT NULL THEN 1 ELSE 0 END) FROM INVENTARIO_HISTORIAL WHERE CUANDO_FUE IS NOT NULL GROUP BY CAST(CUANDO_FUE AS DATE)"):
             moves.append({'date':day(d),'count':int(n),'in':num(qty_in),'out':num(qty_out),'receipts':int(received or 0)})
         last=q(c,"SELECT MAX(VENDIDO_EN) FROM VENTATICKETS WHERE VENDIDO_EN IS NOT NULL AND ESTA_ABIERTO='f' AND ESTA_CANCELADO='f' AND ACTIVO='t'")[0][0]
         dates=sorted(daily)
         # Retain full dates, including historical source anomalies; report them, don't fabricate corrections.
-        result={'format':'liquor-analytics-v1','generated_at':dt.datetime.now(dt.timezone.utc).isoformat(),'cutoff':last.isoformat() if last else None,'coverage':{'first':dates[0] if dates else None,'last':dates[-1] if dates else None},'daily':[daily[d] for d in dates],'detail':line,'hours':hours,'inventory':list(products.values()),'moves':moves,'definitions':{'income':'Cierre diario (ACUMULADO_VENTAS); ticket válido si no hay cierre','gain':'Ganancia registrada en cierre o ticket','cost':'Ingreso menos ganancia registrada; costo estimado por diferencia, no costo contable independiente','sales':'Número de ventas del cierre o tickets válidos','units':'Cantidad de detalle menos cantidad devuelta, por fecha de venta','detail':'Importe de línea y ganancia original sin reasignar devoluciones posteriores','inventory':'Existencias actuales por producto sumadas de INVENTARIO_BALANCES; costo vigente de PRODUCTOS','returns':'Devoluciones reportadas por el cierre; si falta cierre, TOTAL_DEVUELTO del ticket'}}
+        result={'format':'liquor-analytics-v1','generated_at':dt.datetime.now(dt.timezone.utc).isoformat(),'cutoff':last.isoformat() if last else None,'coverage':{'first':dates[0] if dates else None,'last':dates[-1] if dates else None},'daily':[daily[d] for d in dates],'detail':line,'hours':hours,'bands':bands,'inventory':list(products.values()),'moves':moves,'definitions':{'income':'Cierre diario (ACUMULADO_VENTAS); ticket válido si no hay cierre','gain':'Ganancia registrada en cierre o ticket','cost':'Ingreso menos ganancia registrada; costo estimado por diferencia, no costo contable independiente','sales':'Número de ventas del cierre o tickets válidos','units':'Cantidad de detalle menos cantidad devuelta, por fecha de venta','detail':'Importe de línea y ganancia original sin reasignar devoluciones posteriores','inventory':'Existencias actuales por producto sumadas de INVENTARIO_BALANCES; costo vigente de PRODUCTOS','returns':'Devoluciones reportadas por el cierre; si falta cierre, TOTAL_DEVUELTO del ticket'}}
         out=Path('data/analytics.json');out.parent.mkdir(exist_ok=True)
         temp=out.with_suffix('.tmp');temp.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'),allow_nan=False),encoding='utf8');temp.replace(out)
         summary={'format':'liquor-analytics-summary-v1','cutoff':result['cutoff'],'coverage':result['coverage'],'days':len(daily),'product_day_buckets':len(line),'products':len(products),'inventory_total':sum(p['stock'] for p in products.values()),'recent_days':[daily[d] for d in dates[-7:]]}
