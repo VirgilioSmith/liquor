@@ -141,7 +141,7 @@ def main():
             if row and .5 <= row['price'] / p['price'] <= 2:
                 offers.append({'store': key, 'price': row['price'], 'name': row['name'], 'url': row['url'], 'match': how})
         if offers:
-            items.append({'code': p['code'], 'name': p['name'], 'category': p['category'], 'mine': p['price'],
+            items.append({'code': p['code'], 'name': p['name'], 'category': p['category'], 'mine': p['price'], 'cost': p.get('cost') or None,
                           'sales90': round(sales.get(p['code'], 0), 2), 'offers': offers})
     items.sort(key=lambda i: -i['sales90'])
     OUT.write_text(json.dumps({'updated': today, 'stores': stores, 'items': items}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
