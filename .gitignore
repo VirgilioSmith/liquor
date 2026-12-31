@@ -1,14 +1,14 @@
-# Never commit operational data in the Pages repository
+# Never upload unencrypted operational data
 *.fdb
 *.FDB
 *.fbk
 *.FBK
 *.zip
 *.csv
-entrada/
-datos/
-output/
 *.env
 .env
 .env.*
+*clave-cifrado*
+datos/
+output/
 __pycache__/

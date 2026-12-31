@@ -1,0 +1,70 @@
+{
+  "format": "liquor-encrypted-parts-v1",
+  "source": "PDVDATA(1).FDB",
+  "encryption": "AES-256-GCM",
+  "compression": "gzip",
+  "encrypted_bytes": 8562209,
+  "sha256": "ca97e13a9d22707b9605a515d854fe297dd95161b9ee1c86f14e637ae4a591a3",
+  "parts": [
+    {
+      "name": "part-000.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-001.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-002.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-003.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-004.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-005.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-006.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-007.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-008.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-009.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-010.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-011.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-012.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-013.aes",
+      "bytes": 600000
+    },
+    {
+      "name": "part-014.aes",
+      "bytes": 162209
+    }
+  ]
+}

@@ -1,22 +1,26 @@
 # Liquor · Inteligencia empresarial
 
-Primera fase: inventario de tablas y extracción autorizada de una copia Firebird de eleventa. No se utiliza Supabase todavía.
+Primera fase: inventario de tablas y extracción autorizada de Firebird/eleventa. No se utiliza Supabase.
 
-## Repositorios
-- **liquor (este repositorio público):** interfaz HTML y código sin secretos.
-- **liquor-data (privado, pendiente):** respaldo, ejecución GitHub Actions, artefactos privados y configuración.
+El repositorio y GitHub Pages son públicos. La carpeta entrada/ contiene únicamente un respaldo comprimido y cifrado con AES-256-GCM; no contiene la clave. Los datos en claro nunca deben ingresar a Git, logs, artifacts públicos ni Pages.
 
-**No subir PDVDATA.fdb, resultados ni credenciales al repositorio público.** Un archivo agregado por error puede permanecer en el historial Git; .gitignore no es una barrera de seguridad para las cargas web.
+## Respaldo inicial
+- PDVDATA.FDB: 32.7 MiB, ODS 11.0.
+- entrada/manifest.json: índice e integridad de las partes cifradas.
+- entrada/part-*.aes: partes binarias, reconstruidas en orden.
+- La clave de cifrado se conserva separada del repositorio. Configurar como Actions Secret LIQUOR_BACKUP_KEY (Base64).
 
-## Explorador
-Abrir index.html desde Pages y seleccionar el JSON generado por el extractor. Los datos quedan en memoria del navegador y no se transmiten ni se almacenan en Pages. Se pueden revisar tablas, columnas, relaciones y filas extraídas, filtrar y exportar a CSV.
-
-## Extractor
-La primera ejecución solo descubre metadatos. Identificar primero el ODS del respaldo, instalar un Firebird compatible en GitHub Actions y configurar un usuario autorizado para leer una copia aislada. Variables: FIREBIRD_DSN, FIREBIRD_USER, FIREBIRD_PASSWORD, FIREBIRD_CHARSET (UTF8 por defecto), FIREBIRD_DRIVER (modern o legacy según compatibilidad).
+## Procesamiento
+En el runner temporal, con Python y cryptography instalados:
 ```
-python extractor/extract.py --output output/extraction.json
+python extractor/decrypt_backup.py --input entrada/manifest.json --output /tmp/liquor/PDVDATA.FDB
 ```
-Para registros, añadir --allowlist con JSON privado que mapea cada tabla a las columnas autorizadas. V1 no exporta BLOBs; valida conteos y conserva números decimales como texto exacto. El JSON puede resultar grande; el tamaño real determinará si debe dividirse por tablas. No ejecutar contra el archivo activo del POS.
+La clave se inyecta exclusivamente como variable de entorno LIQUOR_BACKUP_KEY. No imprimirla. El script valida la autenticidad y el encabezado del respaldo. Borrar el archivo en claro al terminar, incluso ante errores.
+
+La extracción SQL depende de un motor Firebird compatible con ODS 11.0. Primero se obtiene el esquema; posteriormente los registros autorizados. El extractor usa transacción de solo lectura. Las tablas y columnas a extraer se definen en una lista autorizada privada.
+
+## Explorador HTML
+Abrir index.html desde Pages y seleccionar el JSON de extracción autorizado. Los datos quedan en memoria del navegador, no en Pages. El despliegue de los resultados deberá conservar su cifrado.
 
 ## Estado
-Interfaz y extractor inicial preparados; automatización privada pendiente de identificar el archivo real y su motor compatible. No hay datos reales ni indicadores inventados.
+Respaldo inicial protegido y código de procesamiento preparado. Pendiente: configurar la clave como secret, probar el motor Firebird compatible y ejecutar la extracción real.
