@@ -1,14 +1,14 @@
 {
   "format": "liquor-analytics-summary-v1",
-  "cutoff": "2026-12-30T17:38:47",
+  "cutoff": "2026-12-30T21:03:23",
   "coverage": {
     "first": "2004-01-01",
     "last": "2026-12-30"
   },
   "days": 740,
-  "product_day_buckets": 13389,
+  "product_day_buckets": 13394,
   "products": 329,
-  "inventory_total": 3449.0,
+  "inventory_total": 3390.0,
   "recent_days": [
     {
       "date": "2026-12-24",
@@ -114,20 +114,20 @@
     },
     {
       "date": "2026-12-30",
-      "income": 8569.0,
-      "gain": 1352.3884,
-      "cost": 7216.6116,
-      "sales": 31,
-      "units": 42.0,
+      "income": 17642.5,
+      "gain": 2921.6795,
+      "cost": 14720.8205,
+      "sales": 60,
+      "units": 101.0,
       "returns": 0.0,
       "tax": 0.0,
       "source": "close",
-      "ticket_income": 8569.0,
-      "ticket_gain": 1384.1198,
-      "ticket_sales": 31,
+      "ticket_income": 17642.5,
+      "ticket_gain": 2780.6149,
+      "ticket_sales": 60,
       "cash_in": 0.0,
       "cash_out": 7210.0,
-      "card_fees": 24.0
+      "card_fees": 52.5
     }
   ]
 }
