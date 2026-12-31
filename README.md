@@ -24,3 +24,14 @@ Abrir index.html desde Pages y seleccionar el JSON de extracción autorizado. Lo
 
 ## Estado
 Respaldo inicial protegido y código de procesamiento preparado. Pendiente: configurar la clave como secret, probar el motor Firebird compatible y ejecutar la extracción real.
+
+## Automatización en GitHub Actions
+
+1. Configurar el secreto `LIQUOR_BACKUP_KEY` (una sola vez) y limitar quién puede editar workflows.
+2. Ejecutar manualmente el workflow **Extraer Firebird Liquor** desde Actions para el respaldo inicial.
+3. El workflow utiliza un runner temporal Windows, Firebird Embedded 2.5.9 y FDB. El motor legacy queda aislado; no se expone a conexiones de red ni se instala en el POS.
+4. Se publica exclusivamente `data/latest.json.aes` si toda la extracción termina bien. No se publica JSON sin cifrado.
+5. En Pages, seleccionar **Abrir última extracción** e introducir la clave. La aplicación recupera el resultado cifrado directamente desde la rama main y lo descifra en memoria.
+6. Para un respaldo posterior, pulsar **Preparar respaldo**, seleccionar la copia FDB y la clave. Subir el archivo cifrado `PDVDATA.FDB.gz.aes` a `entrada/` mediante GitHub; el push inicia el workflow automáticamente.
+
+La primera extracción es de esquema, no contiene filas comerciales. La lista autorizada para filas se definirá después de revisar las tablas. La clave no se incluye en URLs, archivos de GitHub ni JavaScript. El motor Firebird 2.5 está fuera de soporte y su compatibilidad real con esta base debe confirmarse en la primera ejecución; no se debe usar como servidor operativo.
