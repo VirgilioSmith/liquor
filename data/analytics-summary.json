@@ -22,7 +22,10 @@
       "source": "close",
       "ticket_income": 63528.5,
       "ticket_gain": 10729.8899,
-      "ticket_sales": 99
+      "ticket_sales": 99,
+      "cash_in": 0.0,
+      "cash_out": 61525.0,
+      "card_fees": 128.5
     },
     {
       "date": "2026-12-25",
@@ -36,7 +39,10 @@
       "source": "close",
       "ticket_income": 31680.0,
       "ticket_gain": 5564.2505,
-      "ticket_sales": 69
+      "ticket_sales": 69,
+      "cash_in": 0.0,
+      "cash_out": 31280.0,
+      "card_fees": 0.0
     },
     {
       "date": "2026-12-26",
@@ -50,7 +56,10 @@
       "source": "close",
       "ticket_income": 22126.0,
       "ticket_gain": 3729.9218,
-      "ticket_sales": 62
+      "ticket_sales": 62,
+      "cash_in": 0.0,
+      "cash_out": 20245.0,
+      "card_fees": 51.0
     },
     {
       "date": "2026-12-27",
@@ -64,7 +73,10 @@
       "source": "close",
       "ticket_income": 21515.0,
       "ticket_gain": 3240.2276,
-      "ticket_sales": 74
+      "ticket_sales": 74,
+      "cash_in": 0.0,
+      "cash_out": 23835.0,
+      "card_fees": 0.0
     },
     {
       "date": "2026-12-28",
@@ -78,7 +90,10 @@
       "source": "close",
       "ticket_income": 2950.0,
       "ticket_gain": 515.8437,
-      "ticket_sales": 10
+      "ticket_sales": 10,
+      "cash_in": 0.0,
+      "cash_out": 2620.0,
+      "card_fees": 30.0
     },
     {
       "date": "2026-12-29",
@@ -92,7 +107,10 @@
       "source": "close",
       "ticket_income": 15070.0,
       "ticket_gain": 2784.2831,
-      "ticket_sales": 44
+      "ticket_sales": 44,
+      "cash_in": 0.0,
+      "cash_out": 15070.0,
+      "card_fees": 0.0
     },
     {
       "date": "2026-12-30",
@@ -106,7 +124,10 @@
       "source": "close",
       "ticket_income": 8569.0,
       "ticket_gain": 1384.1198,
-      "ticket_sales": 31
+      "ticket_sales": 31,
+      "cash_in": 0.0,
+      "cash_out": 7210.0,
+      "card_fees": 24.0
     }
   ]
 }
