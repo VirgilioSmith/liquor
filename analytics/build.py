@@ -27,8 +27,8 @@ def main():
             d,total,gain,sales,refund,tax,subtotal,units=row;d=day(d);r=daily.setdefault(d,blank(d))
             r.update(ticket_income=num(total),ticket_gain=num(gain),ticket_sales=int(sales),income=num(total),gain=num(gain),sales=int(sales),returns=num(refund),tax=num(tax),units=num(units))
         # Daily close is the official executive source when present; tickets are a reconciliation reference.
-        for d,total,gain,sales,r1,r2,r3,r4 in q(c,"SELECT CAST(DIA AS DATE),SUM(ACUMULADO_VENTAS),SUM(ACUMULADO_GANANCIA),SUM(NUMERO_VENTAS),SUM(DEVOLUCIONES_VENTAS_EFECTIVO),SUM(DEVOLUCIONES_VENTAS_TARJETA),SUM(DEVOLUCIONES_VENTAS_CREDITO),SUM(DEVOLUCIONES_VENTAS_VALES) FROM CORTE_OPERACIONES WHERE DIA IS NOT NULL GROUP BY CAST(DIA AS DATE)"):
-            d=day(d);r=daily.setdefault(d,blank(d));r.update(income=num(total),gain=num(gain),sales=int(sales or 0),returns=sum(map(num,(r1,r2,r3,r4))),source='close')
+        for d,total,gain,sales,r1,r2,r3,r4,cashin,cashout,fees in q(c,"SELECT CAST(DIA AS DATE),SUM(ACUMULADO_VENTAS),SUM(ACUMULADO_GANANCIA),SUM(NUMERO_VENTAS),SUM(DEVOLUCIONES_VENTAS_EFECTIVO),SUM(DEVOLUCIONES_VENTAS_TARJETA),SUM(DEVOLUCIONES_VENTAS_CREDITO),SUM(DEVOLUCIONES_VENTAS_VALES),SUM(ACUMULADO_ENTRADAS),SUM(ACUMULADO_SALIDAS),SUM(COMISIONES_TARJETA) FROM CORTE_OPERACIONES WHERE DIA IS NOT NULL GROUP BY CAST(DIA AS DATE)"):
+            d=day(d);r=daily.setdefault(d,blank(d));r.update(income=num(total),gain=num(gain),sales=int(sales or 0),returns=sum(map(num,(r1,r2,r3,r4))),cash_in=num(cashin) if cashin is not None else None,cash_out=num(cashout) if cashout is not None else None,card_fees=num(fees) if fees is not None else None,source='close')
         for r in daily.values():r['cost']=r['income']-r['gain']
         # Product detail on valid sales; no ticket identifiers published.
         line=[]
