@@ -1,0 +1,112 @@
+{
+  "format": "liquor-analytics-summary-v1",
+  "cutoff": "2026-12-30T17:38:47",
+  "coverage": {
+    "first": "2004-01-01",
+    "last": "2026-12-30"
+  },
+  "days": 740,
+  "product_day_buckets": 13389,
+  "products": 329,
+  "inventory_total": 3449.0,
+  "recent_days": [
+    {
+      "date": "2026-12-24",
+      "income": 63528.5,
+      "gain": 10554.5485,
+      "cost": 52973.951499999996,
+      "sales": 99,
+      "units": 333.0,
+      "returns": 110.0,
+      "tax": 0.0,
+      "source": "close",
+      "ticket_income": 63528.5,
+      "ticket_gain": 10729.8899,
+      "ticket_sales": 99
+    },
+    {
+      "date": "2026-12-25",
+      "income": 31680.0,
+      "gain": 5556.9375,
+      "cost": 26123.0625,
+      "sales": 69,
+      "units": 197.0,
+      "returns": 0.0,
+      "tax": 0.0,
+      "source": "close",
+      "ticket_income": 31680.0,
+      "ticket_gain": 5564.2505,
+      "ticket_sales": 69
+    },
+    {
+      "date": "2026-12-26",
+      "income": 22126.0,
+      "gain": 3754.6722,
+      "cost": 18371.3278,
+      "sales": 62,
+      "units": 133.0,
+      "returns": 1325.0,
+      "tax": 0.0,
+      "source": "close",
+      "ticket_income": 22126.0,
+      "ticket_gain": 3729.9218,
+      "ticket_sales": 62
+    },
+    {
+      "date": "2026-12-27",
+      "income": 21515.0,
+      "gain": 3516.4283,
+      "cost": 17998.5717,
+      "sales": 74,
+      "units": 141.0,
+      "returns": 10.0,
+      "tax": 0.0,
+      "source": "close",
+      "ticket_income": 21515.0,
+      "ticket_gain": 3240.2276,
+      "ticket_sales": 74
+    },
+    {
+      "date": "2026-12-28",
+      "income": 2950.0,
+      "gain": 515.8437,
+      "cost": 2434.1563,
+      "sales": 10,
+      "units": 19.0,
+      "returns": 0.0,
+      "tax": 0.0,
+      "source": "close",
+      "ticket_income": 2950.0,
+      "ticket_gain": 515.8437,
+      "ticket_sales": 10
+    },
+    {
+      "date": "2026-12-29",
+      "income": 15070.0,
+      "gain": 2784.2831,
+      "cost": 12285.7169,
+      "sales": 44,
+      "units": 89.0,
+      "returns": 0.0,
+      "tax": 0.0,
+      "source": "close",
+      "ticket_income": 15070.0,
+      "ticket_gain": 2784.2831,
+      "ticket_sales": 44
+    },
+    {
+      "date": "2026-12-30",
+      "income": 8569.0,
+      "gain": 1352.3884,
+      "cost": 7216.6116,
+      "sales": 31,
+      "units": 42.0,
+      "returns": 0.0,
+      "tax": 0.0,
+      "source": "close",
+      "ticket_income": 8569.0,
+      "ticket_gain": 1384.1198,
+      "ticket_sales": 31
+    }
+  ]
+}
