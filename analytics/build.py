@@ -10,10 +10,10 @@ def flag(v):return str(v or '').strip().lower() in ('t','s','y','1','true')
 BANDS=(0,100,200,300,500,1000,2000,5000)  # lower bound of each ticket amount range
 def amount_bands(rows):
     out={}
-    for d,total,gain in rows:
+    for d,total,gain,units in rows:
         total=num(total);band=max((b for b in BANDS if total>=b),default=0)
-        r=out.setdefault((day(d),band),{'date':day(d),'band':band,'sales':0,'income':0,'gain':0})
-        r['sales']+=1;r['income']+=total;r['gain']+=num(gain)
+        r=out.setdefault((day(d),band),{'date':day(d),'band':band,'sales':0,'income':0,'gain':0,'units':0})
+        r['sales']+=1;r['income']+=total;r['gain']+=num(gain);r['units']+=num(units)
     return [out[k] for k in sorted(out)]
 def q(c,sql):
     c.execute(sql);return c.fetchall()
@@ -46,8 +46,14 @@ def main():
         for r in line:units[r['date']]+=r['units']
         for d,r in daily.items():
             if d in units:r['units']=units[d]
-        hours=[{'date':day(d),'hour':int(h),'sales':int(n),'income':num(a),'gain':num(g)} for d,h,n,a,g in q(c,"SELECT CAST(VENDIDO_EN AS DATE),EXTRACT(HOUR FROM VENDIDO_EN),COUNT(*),SUM(TOTAL),SUM(GANANCIA) FROM VENTATICKETS WHERE VENDIDO_EN IS NOT NULL AND ESTA_ABIERTO='f' AND ESTA_CANCELADO='f' AND ACTIVO='t' GROUP BY CAST(VENDIDO_EN AS DATE),EXTRACT(HOUR FROM VENDIDO_EN)")]
-        bands=amount_bands(q(c,"SELECT CAST(VENDIDO_EN AS DATE),TOTAL,GANANCIA FROM VENTATICKETS WHERE VENDIDO_EN IS NOT NULL AND ESTA_ABIERTO='f' AND ESTA_CANCELADO='f' AND ACTIVO='t'"))
+        # One row per valid ticket with its units, then grouped by hour and by amount. Ticket IDs are not published.
+        tickets=q(c,"SELECT CAST(T.VENDIDO_EN AS DATE),EXTRACT(HOUR FROM T.VENDIDO_EN),T.TOTAL,T.GANANCIA,COALESCE(U.UNITS,0) FROM VENTATICKETS T LEFT JOIN (SELECT TICKET_ID,SUM(CAST(CANTIDAD AS DOUBLE PRECISION)-COALESCE(CAST(CANTIDAD_DEVUELTA AS DOUBLE PRECISION),0)) AS UNITS FROM VENTATICKETS_ARTICULOS GROUP BY TICKET_ID) U ON U.TICKET_ID=T.ID WHERE T.VENDIDO_EN IS NOT NULL AND T.ESTA_ABIERTO='f' AND T.ESTA_CANCELADO='f' AND T.ACTIVO='t'")
+        by_hour={}
+        for d,h,total,gain,qty in tickets:
+            r=by_hour.setdefault((day(d),int(h)),{'date':day(d),'hour':int(h),'sales':0,'income':0,'gain':0,'units':0})
+            r['sales']+=1;r['income']+=num(total);r['gain']+=num(gain);r['units']+=num(qty)
+        hours=[by_hour[k] for k in sorted(by_hour)]
+        bands=amount_bands([(d,total,gain,qty) for d,h,total,gain,qty in tickets])
         moves=[]
         for d,n,qty_in,qty_out,received in q(c,"SELECT CAST(CUANDO_FUE AS DATE),COUNT(*),SUM(CASE WHEN CANTIDAD>0 THEN CANTIDAD ELSE 0 END),SUM(CASE WHEN CANTIDAD<0 THEN -CANTIDAD ELSE 0 END),SUM(CASE WHEN RECIBO_INVENTARIO_ID IS NOT NULL THEN 1 ELSE 0 END) FROM INVENTARIO_HISTORIAL WHERE CUANDO_FUE IS NOT NULL GROUP BY CAST(CUANDO_FUE AS DATE)"):
             moves.append({'date':day(d),'count':int(n),'in':num(qty_in),'out':num(qty_out),'receipts':int(received or 0)})
