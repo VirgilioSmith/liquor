@@ -16,7 +16,8 @@ def get(url):
         return res.read().decode('utf-8', 'replace')
 
 
-QUERIES = []  # our product names; shops with a search endpoint are asked one by one
+QUERIES = []  # only what is worth asking: already matched there, then our best sellers
+BUDGET = 600  # seconds; a shop that slows us down must not cost the others their update
 AGENT = 'price-check-agent (AI agent; automated)'
 PROFILE = 'https://shopify.dev/ucp/agent-profiles/2026-04-08/valid-with-capabilities.json'
 
@@ -38,12 +39,14 @@ def ucp_search(host, query):
             if error.code != 429 or attempt == 3:
                 raise
             wait = error.headers.get('Retry-After', '')
-            time.sleep(min(int(wait) if wait.isdigit() else 30 * (attempt + 1), 180))
+            time.sleep(min(int(wait) if wait.isdigit() else 20 * (attempt + 1), 60))
 
 
 def shopify_shop(host):
-    rows, failures = {}, 0
+    rows, failures, stop = {}, 0, time.monotonic() + BUDGET
     for query in QUERIES:
+        if time.monotonic() > stop:
+            raise RuntimeError('la tienda va muy lenta; se conservan sus precios anteriores')
         try:
             products = ucp_search(host, query)
         except (OSError, KeyError, ValueError) as error:
@@ -115,10 +118,10 @@ def vocatus():
     return rows
 
 
-STORES = [('cana', 'La Casa de la Caña', 'Santo Domingo', casa_cana),
-          ('fernandez', 'Licores Fernández', 'Santo Domingo', licores_fernandez),
+STORES = [('fernandez', 'Licores Fernández', 'Santo Domingo', licores_fernandez),
           ('bottleshop', 'Bottle Shop', 'La Romana', bottle_shop),
-          ('vocatus', 'Vocatus', 'Cibao', vocatus)]
+          ('vocatus', 'Vocatus', 'Cibao', vocatus),
+          ('cana', 'La Casa de la Caña', 'Santo Domingo', casa_cana)]
 NOISE = {'ron', 'whisky', 'whiskey', 'vodka', 'tequila', 'cerveza', 'vino', 'licor', 'de', 'del', 'la', 'el', 'botella', 'unds', 'und', 'original'}
 SYNONYMS = {'aos': 'anos', 'pequea': 'pequena', 'peq': 'pequena', 'med': 'mediana', 'gde': 'grande', 'ano': 'anos'}
 
@@ -161,10 +164,12 @@ def main():
     for x in data['detail']:
         if x['date'] >= since:
             sales[x['code']] = sales.get(x['code'], 0) + x['income']
-    for p in data['inventory']:
-        if p['active'] and p['price'] and (p['code'] in sales or p['stock'] > 0):
-            text = re.sub(r'\d+(\.\d+)?\s*(ml|cl|lt|l|oz)\b', ' ', p['name'], flags=re.I)
-            QUERIES.append(' '.join(text.split()))
+    known = {i['code'] for i in old.get('items', []) if any(o['store'] == 'cana' for o in i['offers'])}
+    candidates = sorted((p for p in data['inventory'] if p['active'] and p['price']),
+                        key=lambda p: (p['code'] not in known, -sales.get(p['code'], 0)))
+    for p in candidates[:max(len(known), 60)]:
+        text = re.sub(r'\d+(\.\d+)?\s*(ml|cl|lt|l|oz)\b', ' ', p['name'], flags=re.I)
+        QUERIES.append(' '.join(text.split()))
     stores, catalogues = [], {}
     for key, label, city, fetch in STORES:
         try:
@@ -182,7 +187,7 @@ def main():
         stores.append({'id': key, 'name': label, 'city': city,
                        'products': len(rows) if rows is not None else previous.get('products', 0),
                        'updated': today if rows is not None else previous.get('updated')})
-        print(label, 'sin datos' if rows is None else len(rows))
+        print(label, 'sin datos' if rows is None else len(rows), flush=True)
     if not catalogues:
         sys.exit('Ninguna tienda respondió')
     before = {i['code']: i for i in old.get('items', [])}
