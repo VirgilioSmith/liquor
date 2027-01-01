@@ -1,6 +1,6 @@
 """Public competitor prices -> data/market.json. Standard library only, no keys, no paid services.
 Low volume on purpose: one request per second, only public catalogue pages allowed by robots.txt."""
-import html, json, re, sys, time, unicodedata, urllib.request
+import html, json, re, sys, time, unicodedata, urllib.error, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -14,6 +14,58 @@ def get(url):
     req = urllib.request.Request(url, headers={'User-Agent': UA})
     with urllib.request.urlopen(req, timeout=40) as res:
         return res.read().decode('utf-8', 'replace')
+
+
+QUERIES = []  # our product names; shops with a search endpoint are asked one by one
+AGENT = 'price-check-agent (AI agent; automated)'
+PROFILE = 'https://shopify.dev/ucp/agent-profiles/2026-04-08/valid-with-capabilities.json'
+
+
+def ucp_search(host, query):
+    """The catalogue search Shopify stores publish for automated assistants (see /agents.md on each one)."""
+    body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': 'search_catalog', 'arguments': {
+        'meta': {'ucp-agent': {'profile': PROFILE}},
+        'catalog': {'query': query, 'context': {'address_country': 'DO', 'currency': 'DOP'}, 'pagination': {'limit': 10}}}}}
+    req = urllib.request.Request('https://%s/api/ucp/mcp' % host, json.dumps(body).encode(), {
+        'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream', 'User-Agent': AGENT})
+    for attempt in range(4):
+        time.sleep(1.5)
+        try:
+            with urllib.request.urlopen(req, timeout=40) as res:
+                reply = json.load(res)
+            return json.loads(reply['result']['content'][0]['text']).get('products', [])
+        except urllib.error.HTTPError as error:
+            if error.code != 429 or attempt == 3:
+                raise
+            wait = error.headers.get('Retry-After', '')
+            time.sleep(min(int(wait) if wait.isdigit() else 30 * (attempt + 1), 180))
+
+
+def shopify_shop(host):
+    rows, failures = {}, 0
+    for query in QUERIES:
+        try:
+            products = ucp_search(host, query)
+        except (OSError, KeyError, ValueError) as error:
+            failures += 1
+            if failures > 5:
+                raise RuntimeError('demasiadas consultas fallidas: %s' % error)
+            continue
+        for product in products:
+            for v in product.get('variants', []):
+                price = v.get('price', {})
+                unit = re.match(r'(1 unidad|default title|unidad)', v.get('title', '').strip().lower())
+                if price.get('currency') != 'DOP' or not price.get('amount') or not v.get('availability', {}).get('available', True):
+                    continue
+                if not unit and len(product['variants']) > 1:
+                    continue
+                name = product['title']
+                rows[(product['url'], v.get('id'))] = {'name': name, 'price': price['amount'] / 100, 'barcode': v.get('sku') or '', 'url': product['url']}
+    return list(rows.values())
+
+
+def casa_cana():
+    return shopify_shop('www.lacasadelacanard.com')
 
 
 def bottle_shop():
@@ -63,7 +115,8 @@ def vocatus():
     return rows
 
 
-STORES = [('fernandez', 'Licores Fernández', 'Santo Domingo', licores_fernandez),
+STORES = [('cana', 'La Casa de la Caña', 'Santo Domingo', casa_cana),
+          ('fernandez', 'Licores Fernández', 'Santo Domingo', licores_fernandez),
           ('bottleshop', 'Bottle Shop', 'La Romana', bottle_shop),
           ('vocatus', 'Vocatus', 'Cibao', vocatus)]
 NOISE = {'ron', 'whisky', 'whiskey', 'vodka', 'tequila', 'cerveza', 'vino', 'licor', 'de', 'del', 'la', 'el', 'botella', 'unds', 'und', 'original'}
@@ -108,6 +161,10 @@ def main():
     for x in data['detail']:
         if x['date'] >= since:
             sales[x['code']] = sales.get(x['code'], 0) + x['income']
+    for p in data['inventory']:
+        if p['active'] and p['price'] and (p['code'] in sales or p['stock'] > 0):
+            text = re.sub(r'\d+(\.\d+)?\s*(ml|cl|lt|l|oz)\b', ' ', p['name'], flags=re.I)
+            QUERIES.append(' '.join(text.split()))
     stores, catalogues = [], {}
     for key, label, city, fetch in STORES:
         try:

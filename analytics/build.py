@@ -47,13 +47,13 @@ def main():
         for d,r in daily.items():
             if d in units:r['units']=units[d]
         # One row per valid ticket with its units, then grouped by hour and by amount. Ticket IDs are not published.
-        tickets=q(c,"SELECT CAST(T.VENDIDO_EN AS DATE),EXTRACT(HOUR FROM T.VENDIDO_EN),T.TOTAL,T.GANANCIA,COALESCE(U.UNITS,0) FROM VENTATICKETS T LEFT JOIN (SELECT TICKET_ID,SUM(CAST(CANTIDAD AS DOUBLE PRECISION)-COALESCE(CAST(CANTIDAD_DEVUELTA AS DOUBLE PRECISION),0)) AS UNITS FROM VENTATICKETS_ARTICULOS GROUP BY TICKET_ID) U ON U.TICKET_ID=T.ID WHERE T.VENDIDO_EN IS NOT NULL AND T.ESTA_ABIERTO='f' AND T.ESTA_CANCELADO='f' AND T.ACTIVO='t'")
+        tickets=q(c,"SELECT CAST(T.VENDIDO_EN AS DATE),EXTRACT(HOUR FROM T.VENDIDO_EN),T.TOTAL,T.GANANCIA,COALESCE(U.UNITS,0),COALESCE(B.UNITS,0),COALESCE(B.INCOME,0) FROM VENTATICKETS T LEFT JOIN (SELECT A.TICKET_ID,SUM(CAST(A.CANTIDAD AS DOUBLE PRECISION)-COALESCE(CAST(A.CANTIDAD_DEVUELTA AS DOUBLE PRECISION),0)) AS UNITS,SUM(A.TOTAL_ARTICULO) AS INCOME FROM VENTATICKETS_ARTICULOS A JOIN DEPARTAMENTOS D ON D.ID=A.DEPARTAMENTO_ID WHERE UPPER(D.NOMBRE) STARTING WITH 'CERVEZA' GROUP BY A.TICKET_ID) B ON B.TICKET_ID=T.ID LEFT JOIN (SELECT TICKET_ID,SUM(CAST(CANTIDAD AS DOUBLE PRECISION)-COALESCE(CAST(CANTIDAD_DEVUELTA AS DOUBLE PRECISION),0)) AS UNITS FROM VENTATICKETS_ARTICULOS GROUP BY TICKET_ID) U ON U.TICKET_ID=T.ID WHERE T.VENDIDO_EN IS NOT NULL AND T.ESTA_ABIERTO='f' AND T.ESTA_CANCELADO='f' AND T.ACTIVO='t'")
         by_hour={}
-        for d,h,total,gain,qty in tickets:
-            r=by_hour.setdefault((day(d),int(h)),{'date':day(d),'hour':int(h),'sales':0,'income':0,'gain':0,'units':0})
-            r['sales']+=1;r['income']+=num(total);r['gain']+=num(gain);r['units']+=num(qty)
+        for d,h,total,gain,qty,beer,beer_income in tickets:
+            r=by_hour.setdefault((day(d),int(h)),{'date':day(d),'hour':int(h),'sales':0,'income':0,'gain':0,'units':0,'beer_units':0,'beer_income':0})
+            r['sales']+=1;r['income']+=num(total);r['gain']+=num(gain);r['units']+=num(qty);r['beer_units']+=num(beer);r['beer_income']+=num(beer_income)
         hours=[by_hour[k] for k in sorted(by_hour)]
-        bands=amount_bands([(d,total,gain,qty) for d,h,total,gain,qty in tickets])
+        bands=amount_bands([(d,total,gain,qty) for d,h,total,gain,qty,beer,beer_income in tickets])
         moves=[]
         for d,n,qty_in,qty_out,received in q(c,"SELECT CAST(CUANDO_FUE AS DATE),COUNT(*),SUM(CASE WHEN CANTIDAD>0 THEN CANTIDAD ELSE 0 END),SUM(CASE WHEN CANTIDAD<0 THEN -CANTIDAD ELSE 0 END),SUM(CASE WHEN RECIBO_INVENTARIO_ID IS NOT NULL THEN 1 ELSE 0 END) FROM INVENTARIO_HISTORIAL WHERE CUANDO_FUE IS NOT NULL GROUP BY CAST(CUANDO_FUE AS DATE)"):
             moves.append({'date':day(d),'count':int(n),'in':num(qty_in),'out':num(qty_out),'receipts':int(received or 0)})
