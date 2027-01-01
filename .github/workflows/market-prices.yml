@@ -1,7 +1,7 @@
 name: Precios de mercado
 on:
   workflow_dispatch:
-  # new data uploaded -> renew prices and weather as soon as the extraction finishes
+  # new data uploaded -> renew prices as soon as the extraction finishes
   workflow_run:
     workflows: ['Extraer Firebird Liquor']
     types: [completed]
@@ -21,11 +21,9 @@ jobs:
         with:
           ref: main
       - run: python3 market/prices.py
-      - run: python3 market/weather.py
-        continue-on-error: true
       - name: Guardar precios
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/market.json data/weather.json
+          git add data/market.json
           git diff --cached --quiet || { git commit -m "Actualizar precios de mercado" && git pull --rebase && git push; }
