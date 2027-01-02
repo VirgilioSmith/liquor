@@ -1211,10 +1211,16 @@ body.dark #app .cal-scope{--cm-gain:#5b8cff;--cm-income:#22b08a;--cm-cost:#ff6b8
 #app .cal-scope .cal-switch button::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;background:var(--dot)}
 #app .cal-scope .cal-switch [data-cal=gain]{--dot:var(--cm-gain)}#app .cal-scope .cal-switch [data-cal=income]{--dot:var(--cm-income)}#app .cal-scope .cal-switch [data-cal=cost]{--dot:var(--cm-cost)}#app .cal-scope .cal-switch [data-cal=units]{--dot:var(--cm-units)}#app .cal-scope .cal-switch [data-cal=sales]{--dot:var(--cm-sales)}
 #app .cal-scope .cal-switch button[aria-pressed=true]{color:var(--dot)}
-#app .cal-scope .cal-grid button{background:color-mix(in srgb,var(--cm) var(--heat,0%),var(--panel))}
-#app .cal-scope .cal-grid button:disabled{background:none}
-#app .cal-scope .cal-grid button b{color:var(--cm)}
-#app .cal-scope .cal-grid button:hover:not(:disabled),#app .cal-scope .cal-grid button.picked{border-color:var(--cm)}
+#app .cal-scope{--lv-lo:#e5484d;--lv-mid:#f5b301;--lv-hi:#12a150}
+#app .cal-scope .cal-grid button[data-l]{background:color-mix(in srgb,var(--lv) 34%,var(--panel));border-color:var(--lv)}
+#app .cal-scope .cal-grid button[data-l="1"]{--lv:var(--lv-lo)}#app .cal-scope .cal-grid button[data-l="2"]{--lv:var(--lv-mid)}#app .cal-scope .cal-grid button[data-l="3"]{--lv:var(--lv-hi)}
+#app .cal-scope[data-m=cost] .cal-grid button[data-l="1"]{--lv:var(--lv-hi)}#app .cal-scope[data-m=cost] .cal-grid button[data-l="3"]{--lv:var(--lv-lo)}
+#app .cal-scope .cal-grid button[data-l] span,#app .cal-scope .cal-grid button[data-l] b{color:var(--text)}
+#app .cal-scope .cal-grid button:hover:not(:disabled){border-color:var(--text)}
+#app .cal-scope .cal-grid button.picked{border:3px solid var(--text);padding:6px 7px}
+.cal-levels{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:12px;font-weight:700;color:var(--muted)}
+.cal-levels span{display:flex;align-items:center;gap:7px}
+.cal-levels i{width:14px;height:14px;border-radius:4px;background:var(--c)}
 #app .cal-scope .cal-keys .k0 i{border-top-color:var(--cm)}
 #app .cal-scope .cal-keys .k0 strong{color:var(--cm)}
 }
@@ -1459,9 +1465,10 @@ const calMeasures=[['gain','Ganancia','money',x=>+x.gain||0],['income','Ingresos
 function deskHours(r,nav){const endM=m=>add(startM(add(startM(m),31)),-1),el=$('analysis'),latest=data.cutoff.slice(0,10),month=startM(calMonth),first=(parse(month).getUTCDay()+6)%7,length=parse(endM(month)).getUTCDate(),[key,measure,kind,value]=calMeasures.find(x=>x[0]===calKey),show=v=>kind==='money'?fmt(v,'money'):fmt(Math.round(v),'num');
 const [,before,year]=comparableDay(hourDate),picks=[hourDate,before.date,year.date],rowsOf=picks.map(d=>new Map(data.hours.filter(x=>x.date===d).map(x=>[+x.hour,x]))),closes=new Map(data.daily.map(x=>[x.date,x])),byDay=new Map(data.daily.map(x=>[x.date,value(x)]));
 const dayDates=Array.from({length},(_,i)=>month.slice(0,8)+String(i+1).padStart(2,'0')),most=Math.max(1,...dayDates.map(d=>d<=cutoff&&byDay.get(d)||0));
-const cells='<span></span>'.repeat(first)+dayDates.map(d=>{const v=d<=cutoff?byDay.get(d)||0:0,off=d>cutoff||d<data.coverage.first;return '<button type="button" data-hday="'+d+'" class="'+(d===hourDate?'picked':'')+'" aria-pressed="'+(d===hourDate)+'"'+(off?' disabled':'')+(v?' style="--heat:'+Math.round(5+30*v/most)+'%"':'')+'><span>'+ +d.slice(8)+'</span><b>'+(v?show(v):off?'':'—')+'</b></button>'}).join('');
+const ranked=dayDates.map(d=>d<=cutoff&&byDay.get(d)||0).filter(v=>v>0).sort((a,b)=>a-b),tier=v=>{const p=ranked.filter(x=>x<=v).length/ranked.length;return p<=1/3?1:p<=2/3?2:3};
+const cells='<span></span>'.repeat(first)+dayDates.map(d=>{const v=d<=cutoff?byDay.get(d)||0:0,off=d>cutoff||d<data.coverage.first;return '<button type="button" data-hday="'+d+'" class="'+(d===hourDate?'picked':'')+'" aria-pressed="'+(d===hourDate)+'"'+(off?' disabled':'')+(v>0?' data-l="'+tier(v)+'"':'')+'><span>'+ +d.slice(8)+'</span><b>'+(v?show(v):off?'':'—')+'</b></button>'}).join('');
 const monthTotal=dayDates.reduce((n,d)=>n+(d<=cutoff&&byDay.get(d)||0),0),canPrev=month>data.coverage.first,canNext=endM(month)<cutoff;
-const calendar='<div class="panel cal-month"><header><button type="button" data-month="-1" aria-label="Mes anterior"'+(canPrev?'':' disabled')+'>‹</button><div><h2>'+months[+month.slice(5,7)-1]+' '+month.slice(0,4)+'</h2><small>'+measure+': '+show(monthTotal)+'</small></div><button type="button" data-month="1" aria-label="Mes siguiente"'+(canNext?'':' disabled')+'>›</button></header><div class="cal-grid">'+['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(w=>'<i>'+w+'</i>').join('')+cells+'</div></div>';
+const calendar='<div class="panel cal-month"><header><button type="button" data-month="-1" aria-label="Mes anterior"'+(canPrev?'':' disabled')+'>‹</button><div><h2>'+months[+month.slice(5,7)-1]+' '+month.slice(0,4)+'</h2><small>'+measure+': '+show(monthTotal)+'</small></div><button type="button" data-month="1" aria-label="Mes siguiente"'+(canNext?'':' disabled')+'>›</button></header><div class="cal-grid">'+['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(w=>'<i>'+w+'</i>').join('')+cells+'</div><div class="cal-levels">'+[['Día bajo',calKey==='cost'?'hi':'lo'],['Día medio','mid'],['Día alto',calKey==='cost'?'lo':'hi']].map(([l,c])=>'<span><i style="--c:var(--lv-'+c+')"></i>'+l+'</span>').join('')+'</div></div>';
 const used=rowsOf.flatMap(m=>[...m.values()].filter(x=>+x.income||+x.units).map(x=>+x.hour)),hours=used.length?Array.from({length:Math.max(...used)-Math.min(...used)+1},(_,i)=>Math.min(...used)+i):[];
 const until=hourDate===latest?+data.cutoff.slice(11,13):24,series=rowsOf.map((m,i)=>hours.map(h=>!m.size||(i===0&&h>until)?null:m.has(h)?value(m.get(h)):0)),totals=picks.map(d=>closes.has(d)?value(closes.get(d)):null),differs=rowsOf.some((m,i)=>m.size&&totals[i]!==null&&Math.abs([...m.values()].reduce((n,x)=>n+value(x),0)-totals[i])>=1);
 const short=d=>+d.slice(8)+' '+months[+d.slice(5,7)-1].toLowerCase()+' '+d.slice(0,4),names=picks.map(d=>d?weekShort[parse(d).getUTCDay()].slice(0,3)+' '+short(d):'Sin día comparable'),ampm=h=>(h%12||12)+' '+(h<12?'AM':'PM');
