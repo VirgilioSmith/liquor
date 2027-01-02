@@ -1,5 +1,5 @@
 """Validate a public compressed Firebird backup and expand it into a temporary runner directory."""
-import argparse, gzip, hashlib, json, os, struct
+import argparse, gzip, hashlib, json, os, struct, zipfile
 from pathlib import Path
 def prepare(source: Path, output: Path):
     if source.suffix=='.json':
@@ -19,6 +19,11 @@ def prepare(source: Path, output: Path):
         if hashlib.sha256(raw).hexdigest()!=manifest['raw_sha256']: raise ValueError('Expanded file mismatch')
     elif source.suffix.lower()=='.gz':
         raw=gzip.decompress(source.read_bytes())
+    elif source.suffix.lower()=='.zip':
+        with zipfile.ZipFile(source) as z:
+            names=[n for n in z.namelist() if n.lower().endswith('.fdb') and not n.startswith('__MACOSX/')]
+            if len(names)!=1: raise ValueError('The zip must hold exactly one .FDB file')
+            raw=z.read(names[0])
     elif source.suffix.lower()=='.fdb':
         raw=source.read_bytes()
     else: raise ValueError('Unsupported backup type')

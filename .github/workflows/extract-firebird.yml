@@ -23,6 +23,8 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -53,9 +55,9 @@ jobs:
           New-Item -ItemType Directory -Path $work | Out-Null
           try {
             $env:FIREBIRD_DSN = Join-Path $work 'PDVDATA.FDB'
-            $inputFile = 'entrada/PDVDATA.FDB.gz'
-            if (-not (Test-Path $inputFile)) { $inputFile = 'entrada/PDVDATA.FDB' }
-            if (-not (Test-Path $inputFile)) { $inputFile = 'entrada/manifest.json' }
+            $inputFile = python extractor/pick_backup.py
+            if ($LASTEXITCODE -ne 0) { throw 'No backup to extract' }
+            "Respaldo leído: $inputFile" >> $env:GITHUB_STEP_SUMMARY
             python extractor/prepare_backup.py --input $inputFile --output $env:FIREBIRD_DSN
             if ($LASTEXITCODE -ne 0) { throw 'Backup validation failed' }
             python extractor/extract.py --output data/latest.json
@@ -76,6 +78,8 @@ jobs:
           if ($LASTEXITCODE -eq 0) { exit 0 }
           git commit -m "Actualizar esquema de datos de Liquor"
           if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
+          git pull --rebase origin main
+          if ($LASTEXITCODE -ne 0) { throw 'Could not update before publishing' }
           git push origin HEAD:main
           if ($LASTEXITCODE -ne 0) { throw 'Publication failed; prior snapshot retained' }
           "Firebird schema published successfully." >> $env:GITHUB_STEP_SUMMARY
