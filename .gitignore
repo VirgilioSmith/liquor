@@ -8,4 +8,5 @@ __pycache__/
 # Never commit a raw working copy by accident outside the approved drop.
 *.FDB
 *.fdb
-!entrada/PDVDATA.FDB
+!entrada/*.FDB
+!entrada/*.fdb
